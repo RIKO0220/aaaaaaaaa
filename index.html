@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width,initial-scale=1.0"
+    >
+
+    <title>日本語助詞学習RPG</title>
+
+    <link rel="stylesheet" href="style.css?v=15">
+
+</head>
+
+<script src="furigana.js?v=15"></script>
+
+<body>
+
+<h1>日本語助詞学習RPG</h1>
+
+<p>ユーザー名</p>
+
+<input
+    id="playerName"
+    type="text"
+    placeholder="名前を入力"
+>
+
+<br>
+
+<button
+    id="loadUserBtn"
+    onclick="loadUser()"
+>
+    ユーザーを読み込む
+</button>
+
+<p
+    id="userMessage"
+    style="font-size:24px;"
+></p>
+
+<!-- 新規ユーザー -->
+
+<div
+    id="newUserArea"
+    style="display:none;"
+>
+
+    <h2>
+        はじめてのユーザーです！
+    </h2>
+
+    <p class="topText">
+        正しい助詞を選んでモンスターを倒そう！
+    </p>
+
+    <h2>
+        最初の属性を選ぼう！
+    </h2>
+
+    <div class="elementButtons">
+
+    <button
+        onclick="startGame('火','normal')"
+    >
+        火属性🔥
+    </button>
+
+    <button
+        onclick="startGame('水','normal')"
+    >
+        水属性💧
+    </button>
+
+    <button
+        onclick="startGame('地','normal')"
+    >
+        地属性🍀
+    </button>
+
+</div>
+
+</div>
+
+<!-- 既存ユーザー -->
+
+<div
+    id="existingUserArea"
+    style="display:none;"
+>
+
+    <h2>
+        おかえりなさい！
+    </h2>
+
+    <p
+        id="continueInfo"
+        style="font-size:24px;"
+    ></p>
+
+
+    <!-- 現在の属性 -->
+
+    <h2>
+        現在の属性
+    </h2>
+
+    <p
+        id="currentElement"
+        style="font-size:30px;"
+    ></p>
+
+
+    <!-- 所持キャラクター -->
+
+    <h2>
+        所持している仲間
+    </h2>
+
+    <div
+        id="ownedCharacterChoices"
+    ></div>
+
+
+    <p
+        style="font-size:22px;"
+    >
+        一緒に戦う仲間を選んでください
+    </p>
+
+
+    <button
+        onclick="continueGame()"
+    >
+        この組み合わせで<br>
+        続きからプレイ
+    </button>
+
+</div>
+
+<!-- 復習モード -->
+
+<div
+    id="reviewArea"
+    style="display:none;"
+>
+
+    <h2 style="margin-top:60px;">
+        復習モード
+    </h2>
+
+    <div class="elementButtons">
+
+    <button
+    onclick="startReview()"
+>
+    復習する
+</button>
+
+<div style="margin-top: 80px; text-align: center; opacity: 0.7;">
+    <button onclick="downloadAllLogsCSVFromIndex()" style="font-size: 14px; padding: 8px 16px;">
+        押さないでね！
+    </button>
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+// 現在読み込んでいるユーザー
+
+let currentUserData = null;
+
+// ユーザー読み込み（クラウド対応版）
+
+async function loadUser(){
+
+    const playerName =
+        document
+        .getElementById("playerName")
+        .value
+        .trim();
+
+
+    if(playerName === ""){
+
+        alert(
+            "ユーザー名を入力してください"
+        );
+
+        return;
+
+    }
+
+    // 読み込み中表示
+    document.getElementById("userMessage").innerText = "データを読み込み中...";
+
+    // クラウド（Firebase）からデータを検索
+    let savedData = null;
+    if (window.loadDataFromCloud) {
+        savedData = await window.loadDataFromCloud(playerName);
+    }
+
+    // クラウドに無ければ、ローカルストレージも確認（フォールバック）
+    if (!savedData) {
+        const saveKey = "save_" + playerName;
+        const localData = localStorage.getItem(saveKey);
+        if (localData) {
+            try {
+                savedData = JSON.parse(localData);
+            } catch(e){}
+        }
+    }
+
+    // 新規ユーザー
+
+    if(!savedData){
+
+        currentUserData = null;
+
+
+        document
+        .getElementById(
+            "userMessage"
+        )
+        .innerHTML =
+addFurigana(
+    "新しいユーザーです。"
+);
+
+
+        document
+        .getElementById(
+            "newUserArea"
+        )
+        .style.display =
+        "block";
+
+
+        document
+        .getElementById(
+            "existingUserArea"
+        )
+        .style.display =
+        "none";
+
+
+        document
+        .getElementById(
+            "reviewArea"
+        )
+        .style.display =
+        "none";
+
+
+        return;
+
+    }
+
+    // 既存ユーザー
+
+    currentUserData = savedData;
+
+    // 以前のデータにpartyCharactersがない場合ownedCharactersをそのまま使う
+
+    if(
+        !Array.isArray(
+            currentUserData.partyCharacters
+        )
+    ){
+
+        currentUserData.partyCharacters =
+            Array.isArray(
+                currentUserData.ownedCharacters
+            )
+            ? [
+                ...currentUserData.ownedCharacters
+              ]
+            : [];
+
+    }
+
+
+    document
+    .getElementById(
+        "userMessage"
+    )
+    .innerHTML =
+addFurigana(
+    "保存されているデータがあります。"
+);
+
+
+    document
+    .getElementById(
+        "newUserArea"
+    )
+    .style.display =
+    "none";
+
+
+    document
+    .getElementById(
+        "existingUserArea"
+    )
+    .style.display =
+    "block";
+
+
+    document
+    .getElementById(
+        "reviewArea"
+    )
+    .style.display =
+    "block";
+
+    // 現在の属性
+
+    document
+    .getElementById(
+        "currentElement"
+    )
+    .innerHTML =
+addFurigana("属性")
++
+"："
++
+addFurigana(
+        currentUserData.playerElement
+        || "火"
+    );
+
+    // 進行状況
+
+    document
+    .getElementById(
+        "continueInfo"
+    )
+    .innerHTML =
+    "Lv：" +
+    (
+        currentUserData.level
+        || 1
+    )
+    +
+    "<br>" +
+    addFurigana("撃破数")
++
+"：" +
+(
+    currentUserData.enemyCount
+    || 0
+);
+
+    showOwnedCharacters();
+
+}
+
+// 所持キャラクター表示
+
+function showOwnedCharacters(){
+    const area = document.getElementById("ownedCharacterChoices");
+    area.innerHTML = "";
+
+    const owned = Array.isArray(currentUserData.ownedCharacters)
+        ? currentUserData.ownedCharacters
+        : [];
+
+    const party = Array.isArray(currentUserData.partyCharacters)
+        ? currentUserData.partyCharacters
+        : [];
+
+    if(owned.length === 0){
+        area.innerHTML = "<p>" + addFurigana("現在、仲間はいません。") + "</p>";
+        return;
+    }
+
+    owned.forEach(character => {
+        const label = document.createElement("label");
+        label.className = "characterCheck";
+
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.name = "partyCharacter";
+        input.value = character;
+        input.checked = party.includes(character);
+
+        // 最大2人までの制限をつける
+        input.addEventListener("change", () => {
+            const checkedCount = document.querySelectorAll('input[name="partyCharacter"]:checked').length;
+            if (checkedCount > 2) {
+                input.checked = false;
+                alert("一緒に戦える仲間は2人までだよ！");
+            }
+        });
+
+        label.appendChild(input);
+        label.appendChild(document.createTextNode(" " + character + "属性"));
+        area.appendChild(label);
+    });
+}
+
+// 新規ゲーム開始（クラウド保存対応）
+
+async function startGame(element, mode){
+
+    const playerName =
+        document.getElementById(
+            "playerName"
+        ).value.trim();
+
+
+    if(playerName === ""){
+
+        alert(
+            "ユーザー名を入力してください"
+        );
+
+        return;
+    }
+
+
+    localStorage.setItem(
+        "currentPlayer",
+        playerName
+    );
+
+
+    const newData = {
+
+        playerName:
+            playerName,
+
+        playerElement:
+            element,
+
+        level:1,
+
+        exp:0,
+
+        expToNext:100,
+
+        playerHp:150,
+
+        maxHp:150,
+
+        attackPower:25,
+
+        enemyCount:0,
+
+        solveCount:0,
+
+        combo:0,
+
+        ownedCharacters:[],
+
+        specialGauge:0,
+
+        specialUnlocked:false,
+
+        currentEnemy:null
+    };
+
+    // ローカル＆クラウド両方に保存
+    localStorage.setItem("save_" + playerName, JSON.stringify(newData));
+    if (window.saveDataToCloud) {
+        await window.saveDataToCloud(playerName, newData);
+    }
+
+
+    // ゲーム開始
+    location.href =
+        "game.html"
+        + "?element="
+        + encodeURIComponent(element)
+        + "&mode="
+        + encodeURIComponent(mode);
+
+}
+
+// 既存ユーザーを続きから（クラウド保存対応）
+
+async function continueGame(){
+
+    if(!currentUserData){
+
+        return;
+
+    }
+
+
+    const playerName =
+        document
+        .getElementById(
+            "playerName"
+        )
+        .value
+        .trim();
+
+
+    if(playerName === ""){
+
+        return;
+
+    }
+
+
+    const selectedCharacters = [];
+
+
+    document
+    .querySelectorAll(
+        'input[name="partyCharacter"]:checked'
+    )
+    .forEach(
+        input => {
+
+        selectedCharacters.push(
+            input.value
+        );
+
+    });
+
+
+    currentUserData.partyCharacters = selectedCharacters;
+    currentUserData.playerName = playerName;
+
+    // ローカル＆クラウド両方に保存
+    localStorage.setItem("save_" + playerName, JSON.stringify(currentUserData));
+    if (window.saveDataToCloud) {
+        await window.saveDataToCloud(playerName, currentUserData);
+    }
+
+
+    localStorage.setItem(
+        "currentPlayer",
+        playerName
+    );
+
+
+    const element =
+        currentUserData.playerElement
+        || "火";
+
+
+    location.href =
+        "game.html"
+        + "?element="
+        + encodeURIComponent(element)
+        + "&mode=normal";
+
+}
+
+// 復習
+
+function startReview(){
+
+    const playerName =
+        document
+        .getElementById("playerName")
+        .value
+        .trim();
+
+    if(playerName === ""){
+
+        alert(
+            "ユーザー名を入力してください"
+        );
+
+        return;
+    }
+
+    localStorage.setItem(
+        "currentPlayer",
+        playerName
+    );
+
+    const element =
+        currentUserData?.playerElement
+        || "火";
+
+    location.href =
+        "game.html"
+        + "?element="
+        + encodeURIComponent(element)
+        + "&mode=review";
+}
+
+// index.html ふりがな表示
+
+function setupIndexFurigana(){
+
+    const h1 =
+        document.querySelector("h1");
+
+    if(h1){
+        h1.innerHTML =
+            addFurigana("日本語助詞学習RPG");
+    }
+
+
+    const staticTexts = [
+        "ユーザー名",
+        "はじめてのユーザーです！",
+        "正しい助詞を選んでモンスターを倒そう！",
+        "最初の属性を選ぼう！",
+        "現在の属性",
+        "所持している仲間",
+        "一緒に戦う仲間を選んでください",
+        "復習モード"
+    ];
+
+
+    document
+    .querySelectorAll("p, h2")
+    .forEach(element => {
+
+        const text =
+            element.textContent.trim();
+
+        if(staticTexts.includes(text)){
+
+            element.innerHTML =
+                addFurigana(text);
+        }
+
+    });
+
+
+    document
+    .querySelectorAll("button")
+    .forEach(button => {
+
+        const text =
+            button.textContent
+            .replace(/\s+/g, " ")
+            .trim();
+
+
+        if(text === "ユーザーを読み込む"){
+
+            button.innerHTML =
+                addFurigana(
+                    "ユーザーを読み込む"
+                );
+        }
+
+
+        if(text.includes("火属性")){
+
+            button.innerHTML =
+                addFurigana("火属性") +
+                "🔥";
+        }
+
+
+        if(text.includes("水属性")){
+
+            button.innerHTML =
+                addFurigana("水属性") +
+                "💧";
+        }
+
+
+        if(text.includes("地属性")){
+
+            button.innerHTML =
+                addFurigana("地属性") +
+                "🍀";
+        }
+
+
+        if(text.includes("この組み合わせで")){
+
+            button.innerHTML =
+                addFurigana(
+                    "この組み合わせで"
+                )
+                +
+                "<br>"
+                +
+                addFurigana(
+                    "続きからプレイ"
+                );
+        }
+
+
+        if(text === "復習する"){
+
+            button.innerHTML =
+                addFurigana(
+                    "復習する"
+                );
+        }
+
+    });
+
+}
+
+setupIndexFurigana();
+
+// ホームに戻ったとき、直前にプレイしていたユーザーを自動で読み込む
+window.addEventListener("DOMContentLoaded", () => {
+    const lastPlayer = localStorage.getItem("currentPlayer");
+    if (lastPlayer) {
+        const nameInput = document.getElementById("playerName");
+        if (nameInput) {
+            nameInput.value = lastPlayer;
+            // Firebase SDKの初期化を少し待ってから自動読み込み
+            setTimeout(() => {
+                loadUser();
+            }, 300);
+        }
+    }
+});
+
+function downloadAllLogsCSVFromIndex() {
+    const allLogs = [];
+    for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith("answerLogs_")) {
+            try {
+                allLogs.push(...JSON.parse(localStorage.getItem(key) || "[]"));
+            } catch (e) {}
+        }
+    }
+    if (allLogs.length === 0) {
+        alert("この端末にはまだ解答ログが保存されていません。");
+        return;
+    }
+    allLogs.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+    const headers = ["ユーザー名","モード","解いた順番","問題ID","問題文","正解","選んだ助詞","正誤(1=正解,0=不正解)","解答時間(秒)","解答時間(ミリ秒)","日時"];
+    const esc = (v) => '"' + String(v ?? "").replaceAll('"', '""') + '"';
+    const rows = allLogs.map(l => [
+        esc(l.playerName), esc(l.mode), esc(l.solveNumber), esc(l.questionId),
+        esc(l.sentence), esc(l.correctAnswers), esc(l.userAnswer),
+        esc(l.isCorrect ? 1 : 0), esc(l.responseTimeSec), esc(l.responseTimeMs), esc(l.timestamp)
+    ].join(","));
+    const blob = new Blob(["\uFEFF" + [headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `joshi_rpg_logs_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+}
+
+
+</script>
+
+<!-- Firebase SDK の読み込み -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+  import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT_ID.firebaseapp.com", 
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT_ID.firebasestorage.app",
+    messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+    appId: "YOUR_APP_ID",
+    measurementId: "YOUR_MEASUREMENT_ID" 
+   };
+
+  // 初期化
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // クラウド保存用関数
+  window.saveDataToCloud = async function(userName, playerData) {
+    if (!userName) return;
+    try {
+      await setDoc(doc(db, "users", userName), playerData);
+      console.log("クラウド保存成功！");
+    } catch (e) {
+      console.error("クラウド保存エラー:", e);
+    }
+  };
+
+  // クラウド読み込み用関数
+  window.loadDataFromCloud = async function(userName) {
+    if (!userName) return null;
+    try {
+      const docRef = doc(db, "users", userName);
+      const docSnap = await getDoc(docRef);
+
+      if (docSnap.exists()) {
+        console.log("クラウドロード成功:", docSnap.data());
+        return docSnap.data();
+      } else {
+        console.log("該当するユーザーのセーブデータがありません");
+        return null;
+      }
+    } catch (e) {
+      console.error("クラウドロードエラー:", e);
+      return null;
+    }
+  };
+</script>
+
+<!-- 権利表記フッター -->
+<footer id="copyrightFooter" style="
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background-color: rgba(255, 255, 255, 0.92);
+    color: #555;
+    font-size: 12px;
+    text-align: center;
+    padding: 8px 32px 8px 12px;
+    box-sizing: border-box;
+    border-top: 1px solid #ddd;
+    z-index: 9999;
+">
+    このアプリは<a href="https://www.osakac.ac.jp/" target="_blank" rel="noopener noreferrer" style="color: #4458ee;">大阪電気通信大学</a>の中原研究室が開発したものです。本アプリに関係する権利は中原研究室に帰属します。お問合せは <a href="mailto:nakahara@osakac.ac.jp" style="color: #4458ee;">nakahara@osakac.ac.jp</a> までお願いします。
+    <button onclick="document.getElementById('copyrightFooter').style.display='none'" style="
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        margin: 0 !important;
+        padding: 4px 8px !important;
+        width: auto !important;
+        height: auto !important;
+        line-height: 1 !important;
+        background: none !important;
+        border: none !important;
+        font-size: 18px !important;
+        color: #888;
+        cursor: pointer;
+    " aria-label="閉じる">×</button>
+</footer>
+
+</body>
+
+</html>
