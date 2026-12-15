@@ -1,0 +1,218 @@
+/* 基本設定 */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; width: 100%; min-height: 100%; }
+body {
+    font-family: "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", "ヒラギノ丸ゴ ProN", "Yu Gothic", sans-serif;
+    background: #f4f7ff;
+    color: #333;
+    text-align: center;
+}
+h2 { font-size: 28px; }
+button { padding: 12px 30px; margin: 14px 5px 0; border: none; border-radius: 15px; background: #ffd166; font-size: 26px; cursor: pointer; }
+.characterImage { object-fit: contain; }
+.dragging { transform: scale(1.12); opacity: .75; }
+
+/* スタート画面：名前入力欄 */
+#playerName {
+    width: 600px; max-width: 90%; height: 80px; padding: 12px 20px; margin: 20px auto;
+    display: block; font-size: 32px; text-align: center;
+    background: white; border: 3px solid #666; border-radius: 15px;
+}
+#playerName::placeholder { font-size: 28px; color: #999; }
+
+/* 左上：解いた問題数＆右上：遊び方・ホームに戻るボタン */
+#gameInfo {
+    position: fixed; top: 12px; left: 12px; padding: 10px 16px;
+    background: white; color: #333; border-radius: 14px;
+    box-shadow: 0 2px 6px rgba(0,0,0,.15); font-size: 18px; z-index: 1000;
+}
+body.battlePage .homeButtonArea {
+    position: fixed; top: 12px; right: 12px; margin: 0;
+    display: flex; gap: 8px; z-index: 1000;
+}
+body.battlePage #helpBtn, body.battlePage #homeBtn {
+    width: auto; height: auto; padding: 8px 14px; margin: 0;
+    font-size: 15px; font-weight: bold; border-radius: 12px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+body.battlePage #helpBtn { background-color: #7bd389; color: #1b3a24; }
+body.battlePage #homeBtn { display: block; background-color: #ffd166; color: #333; }
+
+/* バトル画面全体（1画面完結レイアウト） */
+body.battlePage {
+    height: 100dvh; max-height: 100dvh; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 8px 16px 12px; color: white;
+    background-image: url("images/BB_shrine001.jpg?v=3");
+    background-size: cover; background-position: center center;
+    background-repeat: no-repeat; background-attachment: fixed;
+}
+body.battlePage h1 {
+    margin: 4px 0 6px; font-size: clamp(24px, 3.2vh, 34px);
+    flex-shrink: 0; text-shadow: 1px 1px 3px black;
+}
+body.battlePage #battleArea {
+    flex: 1 1 auto; min-height: 0; max-width: 1100px; width: 100%; margin: 0 auto;
+    display: flex; justify-content: space-between; align-items: stretch; gap: 20px;
+}
+body.battlePage #playerArea, body.battlePage #enemyArea {
+    display: flex; flex-direction: column; justify-content: space-between;
+    width: 42%; min-height: 0; height: 100%;
+}
+body.battlePage #playerArea { align-items: flex-start; text-align: left; }
+body.battlePage #enemyArea { align-items: flex-end; text-align: right; padding-top: 15px; }
+
+/* ステータスパネル＆ゲージ */
+body.battlePage #playerStatusPanel {
+    width: 280px; max-width: 100%; padding: 10px 14px;
+    background: rgba(18, 35, 53, 0.88); color: white;
+    border: 2px solid rgba(255, 255, 255, 0.7); border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+body.battlePage #playerStatusPanel #playerInfo {
+    background: transparent; border: none; box-shadow: none;
+    padding: 0; margin: 0 0 6px; font-size: 15px; line-height: 1.4;
+}
+body.battlePage #enemyInfo {
+    background: rgba(18, 35, 53, 0.88); color: white;
+    padding: 10px 16px; margin-top: 0;
+    border: 2px solid rgba(255, 255, 255, 0.7); border-radius: 14px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25); font-size: 16px; line-height: 1.4;
+}
+body.battlePage #playerInfo rt, body.battlePage #enemyInfo rt, body.battlePage #playerStatusPanel rt { color: white; }
+
+.statusBar { width: 100%; margin: 4px 0; }
+.statusLabel { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px; font-size: 13px; font-weight: bold; }
+.barBackground { width: 100%; height: 13px; overflow: hidden; background: #ddd; border: 1px solid #888; border-radius: 20px; }
+.barFill { height: 100%; transition: width .4s ease; }
+.hpBar { background: #4CAF50; }
+.expBar { background: #2196F3; }
+.specialBar { background: #FFD700; }
+
+/* 味方・仲間・敵キャラクター画像 */
+body.battlePage #partyVisualArea { display: flex; align-items: flex-end; gap: 12px; margin-top: auto; }
+body.battlePage #playerImage { width: clamp(135px, 22vh, 210px); height: clamp(135px, 22vh, 210px); object-fit: contain; flex-shrink: 0; }
+body.battlePage #enemyImage { width: clamp(150px, 24vh, 230px); height: clamp(150px, 24vh, 230px); object-fit: contain; margin-top: auto; flex-shrink: 0; }
+
+body.battlePage #friendsArea {
+    margin: 0 0 6px 0; padding: 6px 10px; text-align: left;
+    background: rgba(18, 35, 53, 0.72); border: 1.5px solid rgba(255, 255, 255, 0.6); border-radius: 12px;
+}
+body.battlePage #friendsArea h2 { font-size: 14px; margin: 0 0 4px 0; text-align: center; color: white; }
+body.battlePage #friendsList { display: flex; flex-wrap: nowrap; gap: 6px; min-height: 54px; align-items: center; justify-content: center; }
+body.battlePage #friendsList img, body.battlePage .friendImage { width: clamp(48px, 8vh, 68px); height: clamp(48px, 8vh, 68px); object-fit: contain; }
+
+hr { clear: both; width: 100%; margin: 4px 0; border: none; border-top: 1px solid #777; flex-shrink: 0; }
+
+/* 問題エリア・空欄・選択肢・操作ボタン */
+body.battlePage #questionArea { flex-shrink: 0; width: 100%; max-width: 1100px; margin: 4px auto 0; text-align: center; }
+body.battlePage #sentence {
+    display: block; width: fit-content; max-width: 95%; margin: 0 auto 10px; padding: 10px 20px;
+    background: rgba(18, 35, 53, 0.88); color: #ffffff;
+    border: 2px solid rgba(255, 255, 255, 0.7); border-radius: 16px;
+    font-size: clamp(22px, 3.2vh, 32px); line-height: 1.5;
+}
+body.battlePage #sentence rt { color: #ffffff; }
+.drop {
+    display: inline-flex; justify-content: center; align-items: center;
+    width: 56px; height: 38px; margin: 0 4px; border-bottom: 3px solid #ffffff;
+    color: #ffffff; font-size: clamp(20px, 2.8vh, 26px); vertical-align: middle; touch-action: none;
+}
+
+#choices { display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: center; align-items: center; width: 100%; margin: 6px auto 0; gap: 10px; }
+body.battlePage #choices .choice {
+    flex: 0 0 auto; display: flex; justify-content: center; align-items: center;
+    min-width: 66px; height: clamp(44px, 6.2vh, 54px); padding: 4px 14px; margin: 0;
+    background: #fff1c1; color: #263238; border: 3px solid #805b28; border-radius: 14px;
+    box-shadow: 0 4px 0 #805b28; font-size: clamp(20px, 2.8vh, 25px); font-weight: bold;
+    line-height: 1; white-space: nowrap; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
+    transition: transform .1s, opacity .1s;
+}
+body.battlePage #choices .choice:active { background: #ffe29a; cursor: grabbing; }
+
+.battleButtons { display: flex; justify-content: center; align-items: center; margin-top: 8px; gap: 10px; }
+body.battlePage #actionBtn, body.battlePage #specialBtn { width: 135px; height: 46px; margin: 0; padding: 0; font-size: 20px; border-radius: 14px; }
+#specialBtn:disabled { background-color: #b0b0b0; color: #666666; cursor: not-allowed; opacity: 0.7; }
+#specialBtn:not(:disabled) { background-color: #ffd166; color: #333333; cursor: pointer; opacity: 1; }
+
+body.battlePage #result { display: none; }
+#questionId { position: fixed; right: 12px; bottom: 6px; color: #888; font-size: 14px; }
+
+/* ふりがな */
+ruby { display: ruby; ruby-position: over; -webkit-ruby-position: before; line-height: inherit; }
+rt { font-size: 0.45em; line-height: 1; font-weight: normal; text-align: center; }
+
+/* チュートリアル・解説ポップアップ */
+#tutorialOverlay, #explanationOverlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    display: none; justify-content: center; align-items: center;
+    background: rgba(0,0,0,.65); z-index: 10000;
+}
+#explanationOverlay { z-index: 10001; }
+#tutorialPopup, #explanationPopup {
+    width: 700px; max-width: 85%; max-height: 85vh; overflow-y: auto; padding: 30px;
+    background: white; color: #333333; border-radius: 25px; box-shadow: 0 5px 25px rgba(0,0,0,.4);
+}
+#explanationPopup { max-height: 80vh; }
+#tutorialPopup h2 { margin-top: 0; font-size: 34px; }
+#tutorialCharacter { text-align: center; }
+#tutorialCharacterImage { width: 140px; height: auto; }
+#tutorialMessage { font-size: 22px; line-height: 1.7; }
+#tutorialMessage p { margin: 20px 0; line-height: 2.1; }
+#tutorialTimer, #explanationTimer { margin-top: 20px; font-size: 20px; font-weight: bold; }
+#tutorialClose, #explanationClose { font-size: 22px; padding: 12px 30px; }
+#tutorialClose:disabled, #explanationClose:disabled { background: #ccc; color: #777; cursor: not-allowed; }
+
+body.battlePage #explanationTitle { font-size: 42px; font-weight: bold; text-align: center; padding: 15px; border-radius: 15px; margin: 0 0 20px; }
+body.battlePage #explanationTitle.resultCorrect { color: #176b35; background-color: #d9f8e2; border: 3px solid #28a745; }
+body.battlePage #explanationTitle.resultWrong { color: #a12222; background-color: #ffe2e2; border: 3px solid #e05252; }
+body.battlePage #explanationText { text-align: left; font-size: 22px; line-height: 1.7; white-space: pre-line; color: #333333; }
+
+/* アニメーション */
+.playerAttack { animation: playerAttackAnimation .5s ease; }
+@keyframes playerAttackAnimation {
+    0%, 100% { transform: translateX(0) scale(1); }
+    30% { transform: translateX(70px) scale(1.08); }
+    60% { transform: translateX(-8px) scale(1.03); }
+}
+.enemyDamage { animation: enemyDamageAnimation .5s ease; }
+@keyframes enemyDamageAnimation {
+    0%, 100% { transform: translateX(0); opacity: 1; }
+    20%, 60% { transform: translateX(-12px); opacity: .3; }
+    40%, 80% { transform: translateX(12px); opacity: 1; }
+}
+.playerDamage { animation: playerDamageAnimation .6s ease; }
+@keyframes playerDamageAnimation {
+    0%, 100% { transform: translateX(0); opacity: 1; }
+    15%, 45%, 75% { opacity: .25; }
+    30% { transform: translateX(-10px); }
+    60% { transform: translateX(10px); }
+}
+
+/* レスポンシブ調整（タブレット・縦画面） */
+@media screen and (max-width: 900px) {
+    body.battlePage #playerImage, body.battlePage #enemyImage { width: 140px; height: 140px; }
+    #playerInfo, #enemyInfo { font-size: 16px; }
+    .statusBar { width: 280px; }
+    #sentence { font-size: 34px; }
+    .choice { min-width: 70px; height: 58px; padding: 7px 14px; font-size: 27px; }
+}
+@media screen and (max-width: 650px) {
+    #gameInfo { font-size: 14px; }
+    h1 { font-size: 30px; }
+    #battleArea { gap: 8px; }
+    #playerArea, #enemyArea { width: 49%; }
+    #playerImage, #enemyImage { width: 110px; height: 110px; }
+    #playerInfo, #enemyInfo { font-size: 13px; }
+    #friendsArea h2 { font-size: 18px; }
+    .friendImage { width: 38px; height: 38px; }
+    .statusBar { width: 100%; }
+    .statusLabel { font-size: 13px; }
+    .barBackground { height: 14px; }
+    #sentence { font-size: 27px; }
+    .drop { width: 50px; height: 38px; font-size: 24px; }
+    #choices { gap: 5px; }
+    .choice { min-width: 50px; height: 50px; padding: 5px 9px; font-size: 22px; }
+    #actionBtn, #specialBtn { min-width: 110px; }
+    button { padding: 10px 18px; font-size: 20px; }
+}
