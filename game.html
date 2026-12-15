@@ -1,0 +1,312 @@
+<!-- game.html -->
+
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width,initial-scale=1.0"
+    >
+
+    <title>助詞RPG</title>
+
+    <link rel="stylesheet" href="style.css?v=29">
+
+</head>
+
+<body class="battlePage">
+
+    <!-- 左上 -->
+
+    <div id="gameInfo">
+
+        <div id="solveCount">
+            解いた問題数：0
+        </div>
+
+    </div>
+
+    <h1>助詞RPGバトル</h1>
+
+    <div id="battleArea">
+
+        <!-- 味方側 -->
+        <div id="playerArea">
+
+            <!-- プレイヤーのステータス全体 -->
+            <div id="playerStatusPanel">
+
+                <p id="playerInfo"></p>
+
+                <!-- HP -->
+                <div class="statusBar">
+                    <div class="statusLabel">
+                        <span>HP</span>
+                        <span id="hpText">150 / 150</span>
+                    </div>
+                    <div class="barBackground">
+                        <div id="hpBar" class="barFill hpBar"></div>
+                    </div>
+                </div>
+
+                <!-- EXP -->
+                <div class="statusBar">
+                    <div class="statusLabel">
+                        <span>EXP</span>
+                        <span id="expText">0 / 100</span>
+                    </div>
+                    <div class="barBackground">
+                        <div id="expBar" class="barFill expBar"></div>
+                    </div>
+                </div>
+
+                <!-- 必殺 -->
+                <div class="statusBar">
+                    <div class="statusLabel">
+                        <span>必殺</span>
+                        <span id="specialText">0 / 100</span>
+                    </div>
+                    <div class="barBackground">
+                        <div id="specialBar" class="barFill specialBar"></div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- プレイヤーと仲間を並べるエリア -->
+            <div id="partyVisualArea">
+                <img
+                    id="playerImage"
+                    class="characterImage"
+                    src="images/player.png"
+                    alt="プレイヤー"
+                >
+
+                <!-- 仲間 -->
+                <div id="friendsArea">
+                    <h2>仲間</h2>
+                    <div id="friendsList"></div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- 敵側 -->
+        <div id="enemyArea">
+
+            <p id="enemyInfo"></p>
+
+            <img
+                id="enemyImage"
+                class="characterImage"
+                src="images/slime_fire.png"
+                alt="敵"
+            >
+
+        </div>
+
+    </div>
+
+</div>
+
+<hr>
+
+    <div id="questionArea">
+
+        <div id="sentence"></div>
+
+        <div id="choices"></div>
+
+        <div class="battleButtons">
+
+    <button
+        id="actionBtn"
+        onclick="buttonAction()"
+    >
+        決定
+    </button>
+
+    <button
+    id="specialBtn"
+    onclick="useSpecial()"
+    disabled
+>
+    必殺技
+</button>
+
+</div>
+
+<div class="homeButtonArea">
+
+    <button
+        id="helpBtn"
+        onclick="openHelpModal()"
+    >
+        あそびかた
+    </button>
+
+    <button
+        id="homeBtn"
+        onclick="goHome()"
+    >
+        ホームに戻る
+    </button>
+
+</div>
+
+<p id="result"></p>
+
+    </div>
+
+    <div id="questionId"></div>
+
+<!-- 開始前ゲーム説明ポップアップ -->
+
+<div id="tutorialOverlay">
+
+    <div id="tutorialPopup">
+
+        <h2>ゲームの遊び方</h2>
+
+        <div id="tutorialCharacter">
+            <img
+                id="tutorialCharacterImage"
+                src="images/player_fire.png"
+            >
+        </div>
+
+        <div id="tutorialMessage">
+
+            <p>
+                こんにちは！
+            </p>
+
+            <p>
+                このゲームでは、<br>
+                文の中に入る正しい助詞を選んで<br>
+                モンスターを倒します！
+            </p>
+
+            <p>
+                文をよく読んで、<br>
+                正しい助詞（が、を、は、に など）をドラッグ＆ドロップで選んで答えましょう。
+            </p>
+
+            <p>
+                正解するとモンスターに攻撃できます。<br>
+                不正解だとダメージを受けます。
+            </p>
+
+            <p>
+                準備ができたらゲームを始めましょう！
+            </p>
+
+        </div>
+
+        <p id="tutorialTimer">
+            あと 5 秒
+        </p>
+
+        <button
+            id="tutorialClose"
+            disabled
+        >
+            ゲームを始める
+        </button>
+
+    </div>
+
+</div>
+
+<!-- 問題解説ポップアップ -->
+
+<div id="explanationOverlay">
+
+    <div id="explanationPopup">
+
+        <h2 id="explanationTitle">
+            解説
+        </h2>
+
+        <div id="explanationText"></div>
+
+        <p id="explanationTimer">
+            あと 5 秒
+        </p>
+
+        <button
+            id="explanationClose"
+            disabled
+        >
+            次の問題へ
+        </button>
+
+    </div>
+
+</div>
+    
+
+    <script src="furigana.js?v=15"></script>
+<script src="script.js?v=21"></script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+  import { getFirestore, doc, setDoc, getDoc, collection, addDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT_ID.firebaseapp.com", 
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT_ID.firebasestorage.app",
+    messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+    appId: "YOUR_APP_ID",
+    measurementId: "YOUR_MEASUREMENT_ID" 
+   };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // クラウド保存関数（進行度＋間違えた問題）
+  window.saveDataToCloud = async function(userName, playerData) {
+    if (!userName) return;
+    try {
+      await setDoc(doc(db, "users", userName), playerData, { merge: true });
+      console.log("ゲーム進行度のクラウド保存成功！");
+    } catch (e) {
+      console.error("クラウド保存エラー:", e);
+    }
+  };
+
+  // クラウド読み込み関数
+  window.loadDataFromCloud = async function(userName) {
+    if (!userName) return null;
+    try {
+      const docRef = doc(db, "users", userName);
+      const docSnap = await getDoc(docRef);
+      if (docSnap.exists()) {
+        console.log("ゲーム進行度のクラウドロード成功:", docSnap.data());
+        return docSnap.data();
+      }
+      return null;
+    } catch (e) {
+      console.error("クラウドロードエラー:", e);
+      return null;
+    }
+  };
+
+  // 1問ごとの解答ログをクラウド保存する関数
+  window.saveAnswerLogToCloud = async function(logEntry) {
+    try {
+      await addDoc(collection(db, "answerLogs"), logEntry);
+      console.log("解答ログのクラウド保存成功:", logEntry);
+    } catch (e) {
+      console.error("解答ログクラウド保存エラー:", e);
+    }
+  };
+</script>
+</body>
+</html>
